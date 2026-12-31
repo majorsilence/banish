@@ -133,6 +133,12 @@ public interface IBlocklistSync
     Task<IReadOnlyList<SyncResult>> RunAllAsync(bool dryRun, CancellationToken cancellationToken);
 }
 
+/// <summary>Implemented by stores that own a database schema, which must be created or upgraded before use.</summary>
+public interface ISchemaStore
+{
+    Task MigrateAsync(CancellationToken cancellationToken);
+}
+
 public sealed record PruneResult(int Bans, int Events);
 
 /// <summary>Implemented by stores that own their data (the EF stores); a Web API client cannot prune.</summary>

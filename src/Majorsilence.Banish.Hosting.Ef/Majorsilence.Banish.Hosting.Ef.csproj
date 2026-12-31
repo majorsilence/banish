@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Entity Framework Core database stores for the Banish agent and API hosts.</Description>
+    <PackageTags>banish;fail2ban;ipban;firewall;security</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Majorsilence.Banish.Hosting\Majorsilence.Banish.Hosting.csproj" />
+    <ProjectReference Include="..\Majorsilence.Banish.Store.Ef\Majorsilence.Banish.Store.Ef.csproj" />
+    <ProjectReference Include="..\Majorsilence.Banish.Store.Ef.Migrations.Sqlite\Majorsilence.Banish.Store.Ef.Migrations.Sqlite.csproj" />
+    <ProjectReference Include="..\Majorsilence.Banish.Store.Ef.Migrations.PostgreSql\Majorsilence.Banish.Store.Ef.Migrations.PostgreSql.csproj" />
+    <ProjectReference Include="..\Majorsilence.Banish.Store.Ef.Migrations.SqlServer\Majorsilence.Banish.Store.Ef.Migrations.SqlServer.csproj" />
+    <ProjectReference Include="..\Majorsilence.Banish.Store.Ef.Migrations.MySql\Majorsilence.Banish.Store.Ef.Migrations.MySql.csproj" />
+  </ItemGroup>
+</Project>

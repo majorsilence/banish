@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Optional native (AOT) build** of `banish-agent` and `banish` for Linux x64 and arm64, released beside the standard build as
+  `banish-native` .deb/.rpm packages and `-native.tar.gz` archives: about a fifth of the memory and nothing unpacked at start,
+  with SQLite or the Web API as the store. See [docs/NATIVE.md](docs/NATIVE.md).
+- **Library change:** the EF Core stores moved from `Majorsilence.Banish.Hosting` to the new package
+  `Majorsilence.Banish.Hosting.Ef`. Pass `EfStores.Register` to `AddBanishStore` or `AddBanishAgent` to keep using them;
+  without it, SQLite uses the new `Majorsilence.Banish.Store.Sqlite` and other databases are refused.
+
 ## 0.2.0 - 2026-11-20
 
 - **Native packages.** `.deb` and `.rpm` (systemd units, sample config in `/etc/banish`), a Windows `.msi`

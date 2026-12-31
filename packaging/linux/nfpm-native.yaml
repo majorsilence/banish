@@ -1,0 +1,74 @@
+# The native (AOT) agent and command line; see docs/NATIVE.md.
+# Built by packaging/build-linux-packages.sh (nfpm expands ${VERSION}, ${ARCH}, ${SRC}).
+name: banish-native
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: Majorsilence <https://github.com/majorsilence/banish>
+description: |
+  Banish bans IP addresses that keep failing to log in (native build of the agent).
+  The same agent and banish command as the banish package, compiled to native code: it uses far less
+  memory, and keeps its bans in a local SQLite file or a central banish-api.
+  Without banish-api, account and API key management, PostgreSQL, SQL Server and MySQL.
+homepage: https://github.com/majorsilence/banish
+license: MIT OR Apache-2.0 OR BSD-3-Clause
+deb:
+  fields:
+    Bugs: https://github.com/majorsilence/banish/issues
+# Both packages own /usr/bin/banish and the agent's unit. No "replaces": in an .rpm that means Obsoletes,
+# and an ordinary upgrade would then move people to this package.
+conflicts:
+  - banish
+contents:
+  # The programs load libe_sqlite3.so from their own directory, so the three stay together.
+  - src: ${SRC}/banish
+    dst: /usr/lib/banish/banish
+    expand: true
+    file_info: { mode: 0755 }
+  - src: ${SRC}/banish-agent
+    dst: /usr/lib/banish/banish-agent
+    expand: true
+    file_info: { mode: 0755 }
+  - src: ${SRC}/libe_sqlite3.so
+    dst: /usr/lib/banish/libe_sqlite3.so
+    expand: true
+    file_info: { mode: 0644 }
+  - src: /usr/lib/banish/banish
+    dst: /usr/bin/banish
+    type: symlink
+  - src: /usr/lib/banish/banish-agent
+    dst: /usr/bin/banish-agent
+    type: symlink
+  - src: packaging/linux/banish-agent.service
+    dst: /usr/lib/systemd/system/banish-agent.service
+    file_info: { mode: 0644 }
+  - src: packaging/linux/banish.json
+    dst: /etc/banish/banish.json
+    type: config|noreplace
+    file_info: { mode: 0640 }
+  - dst: /var/lib/banish
+    type: dir
+    file_info: { mode: 0750 }
+  - src: LICENSE
+    dst: /usr/share/doc/banish-native/LICENSE
+  - src: README.md
+    dst: /usr/share/doc/banish-native/README.md
+  - src: docs/DEPLOYMENT.md
+    dst: /usr/share/doc/banish-native/DEPLOYMENT.md
+  - src: docs/NATIVE.md
+    dst: /usr/share/doc/banish-native/NATIVE.md
+# OpenSSL is loaded when an https address is used (blocklists, banish-api).
+recommends:
+  - nftables
+  - openssl
+  - ca-certificates
+overrides:
+  deb:
+    depends: [ "libc6 (>= 2.34)" ]
+  rpm:
+    depends: [ "glibc >= 2.34" ]
+scripts:
+  postinstall: packaging/linux/postinst-native.sh
+  preremove: packaging/linux/prerm.sh

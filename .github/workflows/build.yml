@@ -39,3 +39,23 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test tests/Majorsilence.Banish.Integration.Tests -c Release --verbosity normal
+
+  # The opt-in Native AOT build of the agent and command line (docs/NATIVE.md).
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: |
+          for project in Agent Cli; do
+            dotnet publish "src/Majorsilence.Banish.${project}" -c Release -r ${{ matrix.rid }} -p:BanishNative=true -o out
+          done
+      - run: ls -l out && packaging/test-native.sh out

@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Majorsilence.Banish.Core;
 
 namespace Majorsilence.Banish.Store.Api;
@@ -15,7 +18,7 @@ public sealed class BanishApiException(HttpStatusCode status, string message)
 /// <summary>IBanStore over the Banish Web API, for hosts that must not hold database credentials.</summary>
 public sealed class HttpBanStore : IBanStore
 {
-    private static readonly System.Text.Json.JsonSerializerOptions Json = BanishJson.Options;
+    private static readonly JsonSerializerOptions Json = new(BanishJson.Options) { TypeInfoResolver = ApiJsonContext.Default };
     private readonly HttpClient _http;
 
     public HttpBanStore(HttpClient http, string baseUrl, string apiKey)
@@ -127,7 +130,7 @@ public sealed class HttpBanStore : IBanStore
         using var request = new HttpRequestMessage(method, url);
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+            request.Content = JsonContent.Create(body, Json.GetTypeInfo(body.GetType()));
         }
 
         using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
@@ -147,10 +150,25 @@ public sealed class HttpBanStore : IBanStore
             return null;
         }
 
-        return await response.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false);
+        return await response.Content.ReadFromJsonAsync((JsonTypeInfo<T>)Json.GetTypeInfo(typeof(T)), ct).ConfigureAwait(false);
     }
 }
 
 public sealed record CountResponse(int Count);
 
 public sealed record RemoveBySourceRequest(string Source, List<string> Except, string? Actor);
+
+/// <summary>Serializers generated at compile time for everything <see cref="HttpBanStore"/> sends or receives.</summary>
+[JsonSerializable(typeof(Ban))]
+[JsonSerializable(typeof(Ban[]))]
+[JsonSerializable(typeof(List<Ban>))]
+[JsonSerializable(typeof(PagedResult<Ban>))]
+[JsonSerializable(typeof(List<BanEvent>))]
+[JsonSerializable(typeof(BanStats))]
+[JsonSerializable(typeof(AllowEntry))]
+[JsonSerializable(typeof(List<AllowEntry>))]
+[JsonSerializable(typeof(AgentInfo))]
+[JsonSerializable(typeof(CountResponse))]
+[JsonSerializable(typeof(RemoveBySourceRequest))]
+[JsonSerializable(typeof(object))]
+internal sealed partial class ApiJsonContext : JsonSerializerContext;

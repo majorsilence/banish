@@ -51,7 +51,7 @@ public static class ApiHost
 
         services.AddWindowsService(o => o.ServiceName = "BanishApi");
         services.AddSystemd();
-        services.AddBanishStore(options);
+        services.AddBanishStore(options, EfStores.Register);
         services.AddBanishGeoIp(options.GeoIp);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new AllowlistProvider(options.Allowlist));

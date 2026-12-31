@@ -127,6 +127,61 @@ jobs:
             out/*.deb
             out/*.rpm
 
+  # Native (AOT) agent and command line, beside the standard build (docs/NATIVE.md). It cannot be cross-compiled,
+  # so each architecture is built, tested and installed on its own runner.
+  native:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, rid: linux-x64, arch: amd64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Build nfpm from source (pinned)
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+      - name: Publish and test
+        run: |
+          V="${VERSION#v}"
+          NAME="banish-${V}-${{ matrix.rid }}-native"
+          for project in Cli Agent; do
+            dotnet publish "src/Majorsilence.Banish.${project}" -c Release -r "${{ matrix.rid }}" -p:BanishNative=true \
+              -p:Version="${V}" -p:DebugType=none -p:CopyOutputSymbolsToPublishDirectory=false -o "dist/${NAME}"
+          done
+          ls -l "dist/${NAME}"
+          packaging/test-native.sh "dist/${NAME}"
+          bash packaging/build-linux-packages.sh "$V" "${{ matrix.rid }}" "dist/${NAME}" dist packaging/linux/nfpm-native.yaml
+          cp LICENSE README.md CHANGELOG.md "dist/${NAME}/"
+          cp -r docs "dist/${NAME}/docs"
+          cd dist
+          tar -czf "${NAME}.tar.gz" "${NAME}"
+          sha256sum "${NAME}.tar.gz" > "${NAME}.sha256"
+      - name: Install the .deb and check it
+        run: |
+          sudo dpkg -i dist/banish-native_*_${{ matrix.arch }}.deb
+          sudo systemctl start banish-agent
+          systemctl is-active banish-agent
+          sudo banish status
+          sudo dpkg -r banish-native
+          test ! -e /usr/bin/banish
+          test -f /etc/banish/banish.json   # configuration survives removal
+      - uses: actions/upload-artifact@v5
+        with:
+          name: banish-native-${{ matrix.rid }}
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+            dist/*.deb
+            dist/*.rpm
+
   # .msi, installed and removed on a Windows runner as a smoke test (the runner is an administrator).
   windows-installer:
     needs: build
@@ -208,7 +263,7 @@ jobs:
         run: dotnet nuget push "nupkg/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   release:
-    needs: [build, linux-packages, windows-installer, nuget]
+    needs: [build, linux-packages, native, windows-installer, nuget]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

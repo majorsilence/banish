@@ -1,7 +1,6 @@
 using Majorsilence.Banish.Core;
 using Majorsilence.Banish.Detectors;
 using Majorsilence.Banish.Firewall;
-using Majorsilence.Banish.Store.Ef;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -21,7 +20,7 @@ public sealed class StoreInitializer : IHostedLifecycleService
 
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
-        if (_store is not EfBanStore ef)
+        if (_store is not ISchemaStore schema)
         {
             return;
         }
@@ -31,7 +30,7 @@ public sealed class StoreInitializer : IHostedLifecycleService
         {
             try
             {
-                await ef.MigrateAsync(cancellationToken).ConfigureAwait(false);
+                await schema.MigrateAsync(cancellationToken).ConfigureAwait(false);
                 return;
             }
             catch (Exception ex) when (attempt < 5 && ex is not OperationCanceledException)
