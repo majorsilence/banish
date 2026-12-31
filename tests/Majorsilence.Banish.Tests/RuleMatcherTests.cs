@@ -14,11 +14,34 @@ public class RuleMatcherTests
     [TestCase("Nov 17 10:00:01 host sshd[1234]: Connection closed by authenticating user root 203.0.113.7 port 4000 [preauth]", "203.0.113.7")]
     [TestCase("Nov 17 10:00:01 host sshd[1234]: Did not receive identification string from 203.0.113.8", "203.0.113.8")]
     [TestCase("Nov 17 10:00:01 host sshd[1234]: error: maximum authentication attempts exceeded for root from 203.0.113.9 port 22 ssh2 [preauth]", "203.0.113.9")]
+    [TestCase("Nov 17 10:00:01 host sshd[1234]: Did not receive identification string from 203.0.113.8 port 4000", "203.0.113.8")]
+    [TestCase("Nov 17 10:00:01 host sshd[1234]: Failed publickey for bob from 203.0.113.5 port 5000 ssh2: ED25519 SHA256:abc+/123", "203.0.113.5")]
+    [TestCase("Nov 17 10:00:01 host sshd-session[1234]: Failed password for root from 203.0.113.5 port 52000 ssh2", "203.0.113.5", Description = "OpenSSH 9.8 and newer")]
+    [TestCase("Nov 17 10:00:01 host sshd-session[1234]: Connection closed by invalid user admin 203.0.113.7 port 4000 [preauth]", "203.0.113.7")]
+    [TestCase("Nov 17 10:00:01 host sshd-session[1234]: Connection closed by invalid user  203.0.113.7 port 4000 [preauth]", "203.0.113.7", Description = "Empty user name")]
     public void SshdFailuresAreMatched(string line, string expected)
     {
         Assert.That(Sshd().TryMatch(line, out var ip), Is.True);
         Assert.That(ip.ToString(), Is.EqualTo(expected));
     }
+
+    [TestCase("Failed password for invalid user x from 198.51.100.99 port 1 from 203.0.113.5 port 4000 ssh2")]
+    [TestCase("Failed password for invalid user x from 198.51.100.99 port 1 ssh2 from 203.0.113.5 port 4000 ssh2")]
+    [TestCase("Failed password for invalid user x from 198.51.100.99 port 1 ssh2: RSA SHA256:a from 203.0.113.5 port 4000 ssh2")]
+    [TestCase("Connection closed by invalid user x 198.51.100.99 port 1 [preauth] 203.0.113.5 port 4000 [preauth]")]
+    [TestCase("error: maximum authentication attempts exceeded for invalid user x from 198.51.100.99 port 1 ssh2 [preauth] from 203.0.113.5 port 4000 ssh2 [preauth]")]
+    public void AUserNameCannotChooseTheBannedAddress(string message)
+    {
+        Assert.That(Sshd().TryMatch("Nov 17 10:00:01 host sshd-session[1234]: " + message, out var ip), Is.True);
+        Assert.That(ip.ToString(), Is.EqualTo("203.0.113.5"));
+    }
+
+    [TestCase("sshd: Failed password for a from 198.51.100.99 port 1 ssh2")]
+    [TestCase("sshd: Failed publickey for a from 198.51.100.99 port 1 ssh2: RSA SHA256:a")]
+    [TestCase("sshd: Did not receive identification string from 198.51.100.99")]
+    [TestCase("sshd: Connection closed by invalid user a 198.51.100.99 port 1 [preauth]")]
+    public void AUserNameThatLooksLikeALogMessageIsIgnored(string userName) =>
+        Assert.That(Sshd().TryMatch($"Nov 17 10:00:01 host sshd[1234]: Invalid user {userName} from 203.0.113.5 port 4000", out _), Is.False);
 
     [TestCase("Nov 17 10:00:01 host sshd[1234]: Accepted password for root from 203.0.113.5 port 52000 ssh2")]
     [TestCase("Nov 17 10:00:01 host sshd[1234]: Server listening on 0.0.0.0 port 22.")]

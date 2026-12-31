@@ -26,7 +26,7 @@ public static class SampleConfig
 
           // Without "Rules", defaults for this OS are used (sshd on Linux/macOS, failed logons on Windows).
           // "Rules": [ { "Name": "sshd", "Detector": "LogFile", "Paths": [ "/var/log/auth.log" ],
-          //              "Patterns": [ "Failed \\S+ for .* from (?<ip>\\S+) port" ],
+          //              "Patterns": [ "sshd(?:-session)?(?:\\[\\d+\\])?: Failed \\S+ for .* from (?<ip>\\S+) port \\d+ ssh2(?:: \\S+ (?:SHA256|MD5):\\S+)?$" ],
           //              "MaxRetry": 5, "FindTimeSeconds": 600, "BanMinutes": [ 10, 60, 1440, 10080 ] } ],
 
           // Public blocklists to import (see the README).

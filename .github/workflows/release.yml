@@ -112,6 +112,8 @@ jobs:
           test -d /var/lib/banish
           systemd-analyze verify /usr/lib/systemd/system/banish-agent.service /usr/lib/systemd/system/banish-api.service || true
           dpkg -s banish | grep -E '^(Package|Version|Architecture)'
+          sudo systemctl start banish-agent || { sudo journalctl -u banish-agent --no-pager -n 30; exit 1; }
+          systemctl is-active banish-agent
           sudo dpkg -r banish
           test ! -e /usr/bin/banish
           test -f /etc/banish/banish.json   # configuration survives removal

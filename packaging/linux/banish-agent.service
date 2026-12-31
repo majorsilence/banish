@@ -12,6 +12,9 @@ RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
+CacheDirectory=banish-agent
+CacheDirectoryMode=0700
+Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=%C/banish-agent
 ProtectSystem=full
 ReadWritePaths=/var/lib/banish
 StateDirectory=banish
