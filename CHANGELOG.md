@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-31
 
 - **Optional native (AOT) build** of `banish-agent` and `banish` for Linux x64 and arm64, released beside the standard build as
   `banish-native` .deb/.rpm packages and `-native.tar.gz` archives: about a fifth of the memory and nothing unpacked at start,
@@ -16,6 +16,8 @@
   take the address from the end of the line. The examples in the README and sample configuration are
   fixed too. If you copied an old pattern into `banish.json`, update it.
 - The default sshd rule also matches `sshd-session`, which logs failed logins since OpenSSH 9.8.
+- Dependencies updated for security advisories: `Microsoft.Extensions.Identity.Core` (password hashing) and
+  `Microsoft.Bcl.Cryptography` (used by OIDC sign-in in `banish-api`), with the other .NET 10 packages, to 10.0.16.
 
 ## 0.2.0 - 2026-11-20
 
