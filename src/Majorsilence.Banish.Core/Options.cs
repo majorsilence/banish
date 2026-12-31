@@ -68,6 +68,10 @@ public static class StoreProviders
     public const string SqlServer = "SqlServer";
     public const string MySql = "MySql";
     public const string Api = "Api";
+
+    /// <summary>True for the providers that open a database themselves, rather than going through the Web API.</summary>
+    public static bool IsDatabase(string provider) =>
+        new[] { Sqlite, PostgreSql, SqlServer, MySql }.Contains(provider, StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class StoreOptions

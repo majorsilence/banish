@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Majorsilence.Banish.Store.Ef;
 
 /// <summary>IBanStore over EF Core: SQLite, PostgreSQL, SQL Server or MySQL.</summary>
-public sealed class EfBanStore : IBanStore, IPrunable
+public sealed class EfBanStore : IBanStore, IPrunable, ISchemaStore
 {
     private readonly IDbContextFactory<BanishDbContext> _factory;
     private readonly TimeProvider _time;

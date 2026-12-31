@@ -48,6 +48,8 @@ The API itself uses one of the database providers from topology 2 (`Store:Provid
   and `banish-api.service` in `/usr/lib/systemd/system`, a sample `/etc/banish/banish.json` (kept on upgrade and
   removal) and an empty `/var/lib/banish`. Nothing is enabled or started: review the configuration, then
   `sudo systemctl enable --now banish-agent` (or `banish-api` on the central host).
+* **banish-native .deb / .rpm** are an alternative to the above for machines that only run the agent: native code, much
+  less memory, without `banish-api`. Only one of the two packages can be installed; see [NATIVE.md](NATIVE.md).
 * **.msi** installs to `C:\Program Files\Banish`, adds it to the machine `PATH` and writes a sample
   `%ProgramData%\Banish\banish.json` once. `msiexec /i banish-<version>-win-x64.msi /qn INSTALLAGENT=1` (or
   `INSTALLAPI=1`) also registers and starts the service. Uninstalling removes the services but keeps the

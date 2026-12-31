@@ -2,7 +2,7 @@ using Majorsilence.Banish.Core;
 using Majorsilence.Banish.Firewall;
 using Majorsilence.Banish.Store.Api;
 using Majorsilence.Banish.Sync;
-using Majorsilence.Banish.Store.Ef;
+using Majorsilence.Banish.Store.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -11,12 +11,17 @@ namespace Majorsilence.Banish.Hosting;
 public static class BanishServices
 {
     /// <summary>Registers the ban store selected by <c>Store:Provider</c>.</summary>
-    public static IServiceCollection AddBanishStore(this IServiceCollection services, BanishOptions options)
+    /// <param name="databaseStores">
+    /// Registers the store for a database provider, normally <c>EfStores.Register</c>. Without it (native builds, where
+    /// EF Core does not work) SQLite uses <see cref="SqliteBanStore"/> and the database servers are not available.
+    /// </param>
+    public static IServiceCollection AddBanishStore(
+        this IServiceCollection services, BanishOptions options, Action<IServiceCollection, BanishOptions>? databaseStores = null)
     {
         services.AddSingleton(options);
-        if (EfStoreRegistration.IsEfProvider(options.Store.Provider))
+        if (StoreProviders.IsDatabase(options.Store.Provider))
         {
-            services.AddBanishEfStore(options.Store, options.MachineName);
+            (databaseStores ?? AddNativeStore)(services, options);
         }
         else if (options.Store.Provider.Equals(StoreProviders.Api, StringComparison.OrdinalIgnoreCase))
         {
@@ -35,10 +40,29 @@ public static class BanishServices
         return services;
     }
 
-    /// <summary>Registers everything the agent needs on top of the store.</summary>
-    public static IServiceCollection AddBanishAgent(this IServiceCollection services, BanishOptions options)
+    private static void AddNativeStore(IServiceCollection services, BanishOptions options)
     {
-        services.AddBanishStore(options);
+        if (!options.Store.Provider.Equals(StoreProviders.Sqlite, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new NotSupportedException(
+                $"This native build of Banish cannot use {options.Store.Provider} directly. Set Store:Provider to Sqlite, or to Api to share bans through banish-api, or install the standard build.");
+        }
+
+        if (options.Store.ConnectionString is null)
+        {
+            Directory.CreateDirectory(BanishPaths.DefaultDataDirectory());
+        }
+
+        string connection = options.Store.ConnectionString ?? $"Data Source={BanishPaths.DefaultSqlitePath()}";
+        services.AddSingleton<IBanStore>(_ => new SqliteBanStore(connection, options.MachineName));
+    }
+
+    /// <summary>Registers everything the agent needs on top of the store.</summary>
+    /// <param name="databaseStores">See <see cref="AddBanishStore"/>.</param>
+    public static IServiceCollection AddBanishAgent(
+        this IServiceCollection services, BanishOptions options, Action<IServiceCollection, BanishOptions>? databaseStores = null)
+    {
+        services.AddBanishStore(options, databaseStores);
         services.AddSingleton<IProcessRunner, ProcessRunner>();
         services.AddSingleton(new AllowlistProvider(options.Allowlist));
         services.AddSingleton<IFirewall>(sp => FirewallFactory.Create(

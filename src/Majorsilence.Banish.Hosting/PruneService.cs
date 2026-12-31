@@ -58,10 +58,10 @@ public sealed class PruneService : BackgroundService
 
 public static class RetentionRegistration
 {
-    /// <summary>Adds the background pass when retention is enabled and this process owns the data (an EF store).</summary>
+    /// <summary>Adds the background pass when retention is enabled and this process owns the data (not a Web API client).</summary>
     public static IServiceCollection AddBanishRetention(this IServiceCollection services, BanishOptions options)
     {
-        if (options.Retention.Enabled && Store.Ef.EfStoreRegistration.IsEfProvider(options.Store.Provider))
+        if (options.Retention.Enabled && StoreProviders.IsDatabase(options.Store.Provider))
         {
             services.AddSingleton<IPrunable>(sp => (IPrunable)sp.GetRequiredService<IBanStore>());
             services.AddHostedService<PruneService>();

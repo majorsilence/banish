@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Optional native (AOT) build** of `banish-agent` and `banish` for Linux x64 and arm64, released beside the standard build as
+  `banish-native` .deb/.rpm packages and `-native.tar.gz` archives: about a fifth of the memory and nothing unpacked at start,
+  with SQLite or the Web API as the store. See [docs/NATIVE.md](docs/NATIVE.md).
+- **Library change:** the EF Core stores moved from `Majorsilence.Banish.Hosting` to the new package
+  `Majorsilence.Banish.Hosting.Ef`. Pass `EfStores.Register` to `AddBanishStore` or `AddBanishAgent` to keep using them;
+  without it, SQLite uses the new `Majorsilence.Banish.Store.Sqlite` and other databases are refused.
 - **The Linux agent service starts.** The systemd units (packaged, and written by `banish install`) set
   `ProtectHome=true`, which hid the directory the single-file programs unpack into, so they exited at once. They now
   unpack into `/var/cache/banish-agent` and `/var/cache/banish-api`.

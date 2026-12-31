@@ -18,7 +18,7 @@ internal static class SyncCommand
 
         await using var provider = new ServiceCollection()
             .AddLogging()
-            .AddBanishStore(options)
+            .AddBanishStore(options, CliApp.DatabaseStores)
             .AddSingleton(new AllowlistProvider(options.Allowlist))
             .AddBanishSync(options, runInBackground: false)
             .BuildServiceProvider();

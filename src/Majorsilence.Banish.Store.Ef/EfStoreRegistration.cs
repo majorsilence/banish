@@ -7,28 +7,11 @@ namespace Majorsilence.Banish.Store.Ef;
 public static class EfStoreRegistration
 {
     /// <summary>Default location of the SQLite database for the current OS.</summary>
-    public static string DefaultSqlitePath() => Path.Combine(DefaultDataDirectory(), "banish.db");
+    public static string DefaultSqlitePath() => BanishPaths.DefaultSqlitePath();
 
-    public static string DefaultDataDirectory()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Banish");
-        }
+    public static string DefaultDataDirectory() => BanishPaths.DefaultDataDirectory();
 
-        if (OperatingSystem.IsMacOS())
-        {
-            return "/Library/Application Support/Banish";
-        }
-
-        return "/var/lib/banish";
-    }
-
-    public static bool IsEfProvider(string provider) =>
-        provider.Equals(StoreProviders.Sqlite, StringComparison.OrdinalIgnoreCase)
-        || provider.Equals(StoreProviders.PostgreSql, StringComparison.OrdinalIgnoreCase)
-        || provider.Equals(StoreProviders.SqlServer, StringComparison.OrdinalIgnoreCase)
-        || provider.Equals(StoreProviders.MySql, StringComparison.OrdinalIgnoreCase);
+    public static bool IsEfProvider(string provider) => StoreProviders.IsDatabase(provider);
 
     /// <summary>Name of the assembly holding the migrations for a provider.</summary>
     public static string MigrationsAssemblyName(string provider) => $"Majorsilence.Banish.Store.Ef.Migrations.{provider}";

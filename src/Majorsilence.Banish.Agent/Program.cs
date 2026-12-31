@@ -19,5 +19,9 @@ builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 builder.Logging.AddSimpleConsole(o => o.TimestampFormat = "yyyy-MM-dd HH:mm:ss ");
 builder.Services.AddWindowsService(o => o.ServiceName = "Banish");
 builder.Services.AddSystemd();
+#if BANISH_NATIVE
 builder.Services.AddBanishAgent(options);
+#else
+builder.Services.AddBanishAgent(options, EfStores.Register);
+#endif
 await builder.Build().RunAsync();

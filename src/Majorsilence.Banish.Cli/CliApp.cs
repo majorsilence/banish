@@ -1,13 +1,14 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Majorsilence.Banish.Core;
 using Majorsilence.Banish.Hosting;
-using Majorsilence.Banish.Store.Ef;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Majorsilence.Banish.Cli;
 
 /// <summary>The <c>banish</c> command line.</summary>
-public static class CliApp
+public static partial class CliApp
 {
     private const string Usage = """
         banish - manage banned IP addresses
@@ -73,11 +74,11 @@ public static class CliApp
                     return await ServiceCommandAsync(command, parsed, output, error, cancellationToken).ConfigureAwait(false);
             }
 
-            await using var provider = new ServiceCollection().AddBanishStore(options).BuildServiceProvider();
+            await using var provider = new ServiceCollection().AddBanishStore(options, DatabaseStores).BuildServiceProvider();
             var store = provider.GetRequiredService<IBanStore>();
-            if (store is EfBanStore ef)
+            if (store is ISchemaStore schema)
             {
-                await ef.MigrateAsync(cancellationToken).ConfigureAwait(false);
+                await schema.MigrateAsync(cancellationToken).ConfigureAwait(false);
             }
 
             return command switch
@@ -121,130 +122,11 @@ public static class CliApp
         return 0;
     }
 
-    private static async Task<int> UserAsync(IServiceProvider provider, ParsedArgs args, TextWriter output, TextWriter error, CancellationToken ct)
-    {
-        var users = provider.GetService<UserService>();
-        if (users is null)
-        {
-            await error.WriteLineAsync("Accounts are kept on the central database; run this command on the API host.").ConfigureAwait(false);
-            return 1;
-        }
-
-        string sub = args.Positional.Skip(1).FirstOrDefault() ?? "list";
-        string? name = args.Positional.Skip(2).FirstOrDefault();
-        switch (sub)
-        {
-            case "create" when name is not null:
-                var created = await users.CreateAsync(name, ReadPassword(args, $"Password for {name}: "), args.Option("role") ?? ApiRoles.Admin, ct).ConfigureAwait(false);
-                await output.WriteLineAsync($"Created {created.Role} '{created.UserName}'.").ConfigureAwait(false);
-                return 0;
-            case "list":
-                foreach (var u in await users.ListAsync(ct).ConfigureAwait(false))
-                {
-                    string locked = u.LockoutUntilUtc > DateTime.UtcNow ? "  LOCKED" : "";
-                    await output.WriteLineAsync($"{u.UserName,-32} {u.Role,-8} last login {(u.LastLoginUtc?.ToString("u") ?? "never")}{locked}").ConfigureAwait(false);
-                }
-
-                return 0;
-            case "passwd" when name is not null:
-                if (await users.SetPasswordAsync(name, ReadPassword(args, $"New password for {name}: "), ct).ConfigureAwait(false))
-                {
-                    await output.WriteLineAsync($"Password changed for '{name}'.").ConfigureAwait(false);
-                    return 0;
-                }
-
-                await error.WriteLineAsync($"No user named '{name}'.").ConfigureAwait(false);
-                return 1;
-            case "delete" when name is not null:
-                if (await users.DeleteAsync(name, ct).ConfigureAwait(false))
-                {
-                    await output.WriteLineAsync($"Deleted '{name}'.").ConfigureAwait(false);
-                    return 0;
-                }
-
-                await error.WriteLineAsync($"No user named '{name}'.").ConfigureAwait(false);
-                return 1;
-            default:
-                await error.WriteLineAsync("Usage: banish user create <name> [--role admin|viewer] [--password-stdin] | list | passwd <name> | delete <name>").ConfigureAwait(false);
-                return 2;
-        }
-    }
-
     /// <summary>
     /// Removes what shells add around a piped password: Windows PowerShell 5.1 starts the stream with a UTF-8
     /// byte order mark (which would silently become part of the password) and ends lines with CR LF.
     /// </summary>
     public static string CleanPasswordLine(string? line) => (line ?? "").TrimStart('﻿').TrimEnd('\r', '\n');
-
-    /// <summary>Reads a password from stdin (<c>--password-stdin</c>, for scripts) or prompts without echo.</summary>
-    private static string ReadPassword(ParsedArgs args, string prompt)
-    {
-        if (args.Flag("password-stdin") || Console.IsInputRedirected)
-        {
-            return CleanPasswordLine(Console.In.ReadLine());
-        }
-
-        Console.Error.Write(prompt);
-        var sb = new StringBuilder();
-        while (Console.ReadKey(intercept: true) is { Key: not ConsoleKey.Enter } key)
-        {
-            if (key.Key == ConsoleKey.Backspace)
-            {
-                if (sb.Length > 0)
-                {
-                    sb.Length--;
-                }
-            }
-            else if (!char.IsControl(key.KeyChar))
-            {
-                sb.Append(key.KeyChar);
-            }
-        }
-
-        Console.Error.WriteLine();
-        return sb.ToString();
-    }
-
-    private static async Task<int> ApiKeyAsync(IServiceProvider provider, ParsedArgs args, TextWriter output, TextWriter error, CancellationToken ct)
-    {
-        var keys = provider.GetService<ApiKeyService>();
-        if (keys is null)
-        {
-            await error.WriteLineAsync("API keys are managed on the central database; this store provider is the Web API itself. Run this command on the API host.").ConfigureAwait(false);
-            return 1;
-        }
-
-        string sub = args.Positional.Skip(1).FirstOrDefault() ?? "list";
-        string? name = args.Positional.Skip(2).FirstOrDefault();
-        switch (sub)
-        {
-            case "create" when name is not null:
-                var (entry, key) = await keys.CreateAsync(name, args.Option("role") ?? ApiRoles.Agent, ct).ConfigureAwait(false);
-                await output.WriteLineAsync($"Created {entry.Role} key '{entry.Name}'. Copy it now; it cannot be shown again:").ConfigureAwait(false);
-                await output.WriteLineAsync(key).ConfigureAwait(false);
-                return 0;
-            case "list":
-                foreach (var k in await keys.ListAsync(ct).ConfigureAwait(false))
-                {
-                    string state = k.RevokedUtc is null ? "active" : "revoked";
-                    await output.WriteLineAsync($"{k.Name,-32} {k.Role,-6} {k.Prefix}...  {state,-8} last used {(k.LastUsedUtc?.ToString("u") ?? "never")}").ConfigureAwait(false);
-                }
-
-                return 0;
-            case "revoke" when name is not null:
-                if (await keys.RevokeAsync(name, ct).ConfigureAwait(false))
-                {
-                    await output.WriteLineAsync($"Revoked key '{name}'.").ConfigureAwait(false);
-                    return 0;
-                }
-
-                await error.WriteLineAsync($"No active key named '{name}'.").ConfigureAwait(false);
-                return 1;
-            default:
-                await error.WriteLineAsync("Usage: banish apikey create <name> [--role agent|admin] | list | revoke <name>").ConfigureAwait(false);
-                return 2;
-        }
-    }
 
     private static async Task<int> ServiceCommandAsync(string command, ParsedArgs args, TextWriter output, TextWriter error, CancellationToken ct)
     {
@@ -305,11 +187,10 @@ public static class CliApp
 
         if (sub == "show")
         {
-            var redacted = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
-            var copy = System.Text.Json.JsonSerializer.Deserialize<BanishOptions>(System.Text.Json.JsonSerializer.Serialize(options))!;
+            var copy = JsonSerializer.Deserialize(JsonSerializer.Serialize(options, ConfigJsonContext.Default.BanishOptions), ConfigJsonContext.Default.BanishOptions)!;
             copy.Store.ConnectionString = copy.Store.ConnectionString is null ? null : "***";
             copy.Store.ApiKey = copy.Store.ApiKey is null ? null : "***";
-            await output.WriteLineAsync(System.Text.Json.JsonSerializer.Serialize(copy, redacted)).ConfigureAwait(false);
+            await output.WriteLineAsync(JsonSerializer.Serialize(copy, ConfigJsonContext.Default.BanishOptions)).ConfigureAwait(false);
             return 0;
         }
 
@@ -536,3 +417,7 @@ public sealed class ParsedArgs
         return parsed;
     }
 }
+
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(BanishOptions))]
+internal sealed partial class ConfigJsonContext : JsonSerializerContext;

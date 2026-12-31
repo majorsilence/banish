@@ -3,7 +3,22 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>banish</AssemblyName>
   </PropertyGroup>
+  <!-- dotnet publish -r linux-x64 -p:BanishNative=true: Native AOT, without EF Core. See docs/NATIVE.md. -->
+  <PropertyGroup Condition="'$(BanishNative)' == 'true'">
+    <PublishAot>true</PublishAot>
+    <DefineConstants>$(DefineConstants);BANISH_NATIVE</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <Target Name="BanishNativeCheck" BeforeTargets="PrepareForPublish;Build" Condition="'$(BanishNative)' == 'true' and $(RuntimeIdentifier.StartsWith('win'))">
+    <Error Text="The native build does not support Windows: the Windows Firewall provider uses COM through 'dynamic'." />
+  </Target>
   <ItemGroup>
     <ProjectReference Include="..\Majorsilence.Banish.Hosting\Majorsilence.Banish.Hosting.csproj" />
+    <ProjectReference Condition="'$(BanishNative)' != 'true'" Include="..\Majorsilence.Banish.Hosting.Ef\Majorsilence.Banish.Hosting.Ef.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Condition="'$(BanishNative)' == 'true'" Remove="CliApp.Accounts.cs" />
+    <Compile Condition="'$(BanishNative)' != 'true'" Remove="CliApp.Accounts.Native.cs" />
   </ItemGroup>
 </Project>

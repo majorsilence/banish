@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 using Majorsilence.Banish.Core;
 
@@ -9,9 +10,13 @@ namespace Majorsilence.Banish.Firewall;
 /// up to <see cref="WindowsFirewallRules.AddressesPerRule"/> addresses each; rules are created, updated or removed to
 /// match the desired set.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = NotNative)]
+[UnconditionalSuppressMessage("Trimming", "IL2072", Justification = NotNative)]
+[UnconditionalSuppressMessage("AOT", "IL3050", Justification = NotNative)]
 [SupportedOSPlatform("windows")]
 public sealed class WindowsFirewall : IFirewall
 {
+    private const string NotNative = "COM through dynamic; native builds refuse to target Windows, so this only runs in the standard build.";
     private const int ActionBlock = 0;
     private const int DirectionIn = 1;
     private const int ProfilesAll = 0x7FFFFFFF;

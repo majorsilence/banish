@@ -1,6 +1,5 @@
 using Majorsilence.Banish.Core;
 using Majorsilence.Banish.Detectors;
-using Majorsilence.Banish.Store.Ef;
 using Microsoft.Extensions.Configuration;
 
 namespace Majorsilence.Banish.Hosting;
@@ -13,7 +12,7 @@ public static class BanishConfig
     {
         if (OperatingSystem.IsWindows())
         {
-            return Path.Combine(EfStoreRegistration.DefaultDataDirectory(), "banish.json");
+            return Path.Combine(BanishPaths.DefaultDataDirectory(), "banish.json");
         }
 
         return OperatingSystem.IsMacOS()

@@ -22,6 +22,7 @@ Pick whichever suits the machine (every release also lists SHA-256 sums, an SBOM
 |---|---|
 | Debian / Ubuntu | `sudo dpkg -i banish_<version>_amd64.deb` (or `arm64`) |
 | Fedora / RHEL / SUSE | `sudo rpm -i banish-<version>.x86_64.rpm` (or `aarch64`) |
+| Linux, using less memory | `banish-native_<version>_amd64.deb` / `banish-native-<version>.x86_64.rpm` (or arm64): agent and command line as native code, see [docs/NATIVE.md](docs/NATIVE.md) |
 | Windows | `msiexec /i banish-<version>-win-x64.msi /qn` (add `INSTALLAGENT=1` to also register the agent service) |
 | macOS | the Homebrew formula `banish.rb` from the release (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
 | Anything else | the `.tar.gz` / `.zip` archive: self-contained single files, nothing else to install |
