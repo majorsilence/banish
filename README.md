@@ -58,7 +58,7 @@ Any setting can also be set with `BANISH__Section__Key` environment variables. E
       "Name": "sshd",
       "Detector": "LogFile",
       "Paths": [ "/var/log/auth.log" ],
-      "Patterns": [ "sshd(?:\\[\\d+\\])?: Failed \\S+ for (?:invalid user )?.*? from (?<ip>\\S+) port \\d+" ],
+      "Patterns": [ "sshd(?:-session)?(?:\\[\\d+\\])?: Failed \\S+ for .* from (?<ip>\\S+) port \\d+ ssh2(?:: \\S+ (?:SHA256|MD5):\\S+)?$" ],
       "MaxRetry": 5,
       "FindTimeSeconds": 600,
       "BanMinutes": [ 10, 60, 1440, 10080 ]

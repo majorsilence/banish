@@ -8,6 +8,14 @@
 - **Library change:** the EF Core stores moved from `Majorsilence.Banish.Hosting` to the new package
   `Majorsilence.Banish.Hosting.Ef`. Pass `EfStores.Register` to `AddBanishStore` or `AddBanishAgent` to keep using them;
   without it, SQLite uses the new `Majorsilence.Banish.Store.Sqlite` and other databases are refused.
+- **The Linux agent service starts.** The systemd units (packaged, and written by `banish install`) set
+  `ProtectHome=true`, which hid the directory the single-file programs unpack into, so they exited at once. They now
+  unpack into `/var/cache/banish-agent` and `/var/cache/banish-api`.
+- **Security: the default sshd rule could be made to ban an address of an attacker's choice.** A user name such as
+  `x from 198.51.100.1 port 1` was read as the source address, and the real source was not counted. The patterns now
+  take the address from the end of the line. The examples in the README and sample configuration are
+  fixed too. If you copied an old pattern into `banish.json`, update it.
+- The default sshd rule also matches `sshd-session`, which logs failed logins since OpenSSH 9.8.
 
 ## 0.2.0 - 2026-11-20
 

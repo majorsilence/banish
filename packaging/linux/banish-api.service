@@ -12,6 +12,9 @@ RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
+CacheDirectory=banish-api
+CacheDirectoryMode=0700
+Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=%C/banish-api
 DynamicUser=yes
 StateDirectory=banish
 ConfigurationDirectory=banish
