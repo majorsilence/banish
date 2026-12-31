@@ -59,6 +59,12 @@ public sealed class ServiceInstaller
         sb.AppendLine("NoNewPrivileges=true");
         sb.AppendLine("PrivateTmp=true");
         sb.AppendLine("ProtectHome=true");
+
+        // The programs are single files that unpack their native libraries at start, by default under $HOME, which
+        // ProtectHome hides. One directory per service: the agent is root and must not load files the API can write.
+        sb.AppendLine($"CacheDirectory={UnitName(kind)}");
+        sb.AppendLine("CacheDirectoryMode=0700");
+        sb.AppendLine($"Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=%C/{UnitName(kind)}");
         if (kind == ServiceKind.Api)
         {
             // The API needs no privileges: run it as a throw-away user with its own state directory.
