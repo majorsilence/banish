@@ -13,7 +13,7 @@ for (int i = 0; i < args.Length - 1; i++)
 }
 
 var options = BanishConfig.Load(configPath);
-var builder = Host.CreateApplicationBuilder(args);
+var builder = Host.CreateApplicationBuilder(BanishConfig.WithoutFileWatching(args));
 builder.Logging.ClearProviders();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 builder.Logging.AddSimpleConsole(o => o.TimestampFormat = "yyyy-MM-dd HH:mm:ss ");

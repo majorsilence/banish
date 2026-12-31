@@ -48,7 +48,7 @@ Measured once on one x64 machine in an Ubuntu 24.04 container, with the same sev
 |---|---|---|
 | `banish-agent` file | 63 MB | 10 MB (+ 1.5 MB `libe_sqlite3.so`) |
 | Memory (RSS) | 173 MB | 31 MB |
-| Service ready after | 1.7 s | 0.7 s |
+| Service ready after (before 0.3.0 stopped watching the whole disk) | 1.7 s | 0.7 s |
 | Matching log lines, complex rule | 196,000 lines/s | 33,000 lines/s |
 | Matching log lines, simple rule | 567,000 lines/s | 191,000 lines/s |
 

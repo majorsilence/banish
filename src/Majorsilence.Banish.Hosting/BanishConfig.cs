@@ -66,4 +66,11 @@ public static class BanishConfig
 
         return string.Join(';', urls);
     }
+
+    /// <summary>
+    /// Adds the host setting that stops .NET watching for changes to <c>appsettings.json</c>, which Banish does not use.
+    /// The watch covers every directory below the current one, and that is <c>/</c> for a systemd service: start-up then
+    /// walks the whole disk, long enough on a large one for systemd to give up.
+    /// </summary>
+    public static string[] WithoutFileWatching(string[] args) => [.. args, "--hostBuilder:reloadConfigOnChange=false"];
 }

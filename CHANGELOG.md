@@ -11,6 +11,8 @@
 - **The Linux agent service starts.** The systemd units (packaged, and written by `banish install`) set
   `ProtectHome=true`, which hid the directory the single-file programs unpack into, so they exited at once. They now
   unpack into `/var/cache/banish-agent` and `/var/cache/banish-api`.
+- **Fast start-up on large disks.** As systemd services the agent and API watched every directory on the machine for changes to
+  a settings file they do not use. That used up the inotify watches and could take longer than systemd allows.
 - **Security: the default sshd rule could be made to ban an address of an attacker's choice.** A user name such as
   `x from 198.51.100.1 port 1` was read as the source address, and the real source was not counted. The patterns now
   take the address from the end of the line. The examples in the README and sample configuration are
