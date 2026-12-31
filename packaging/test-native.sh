@@ -27,10 +27,14 @@ cat > "$WORK/banish.json" <<JSON
 JSON
 banish() { "$BIN/banish" --config "$WORK/banish.json" "$@"; }
 
-"$BIN/banish-agent" --config "$WORK/banish.json" > "$WORK/agent.log" 2>&1 &
+# Started in a directory with many others below it, as systemd does with "/": it must not watch them all.
+mkdir -p "$WORK"/tree/{1..20}/{1..20}
+(cd "$WORK" && exec "$BIN/banish-agent" --config "$WORK/banish.json") > "$WORK/agent.log" 2>&1 &
 AGENT=$!
 for _ in $(seq 30); do grep -q "watching" "$WORK/agent.log" && break; sleep 0.5; done
 grep -q "watching" "$WORK/agent.log" || fail "the agent did not start"
+WATCHES="$(cat /proc/"$AGENT"/fdinfo/* 2>/dev/null | grep -c ^inotify || true)"
+[ "$WATCHES" -lt 20 ] || fail "the agent watches $WATCHES directories"
 for _ in 1 2 3; do echo "denied 203.0.113.5" >> "$WORK/app.log"; done
 for _ in $(seq 20); do banish list | grep -q "^203.0.113.5 " && break; sleep 0.5; done
 banish list | grep -q "^203.0.113.5 .* app " || fail "no ban for 203.0.113.5"
